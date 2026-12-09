@@ -152,3 +152,12 @@ Three details are easy to get wrong:
 - `downloadUrl` is already absolute. Do not resolve it, or `file`, against the URL the channel file was fetched from.
 - An id may appear more than once with different versions, so do not assume one entry per id. The array is sorted by id and, within an id, newest version first, so it is not ordered by version across the whole array.
 - `ref` in `index.json` names the branch these files are currently published on. Treat the raw URLs as the entry point rather than hard-coding `dev`, because this index is still under development and the published branch will change to `main` when it stabilizes.
+
+### A channel file is not a release manifest
+
+A `<channel>.json` file is not shaped like the `manifest.json` a release publishes, and a reader built for one will not read the other correctly. Two differences matter:
+
+- A release manifest has a top-level `bundleVersion`, because it describes exactly one bundle. A channel file aggregates many releases, so there is no single bundle version to report: it has `schemaVersion` and `latestRelease` instead, with per-release `bundleVersion` inside `releases[]`.
+- A release manifest names its archives by bare file name, expecting the reader to resolve them against the manifest URL, which works because the manifest sits next to its archives. Entries here span several release directories, so each one carries its own absolute `downloadUrl`.
+
+Both differences exist on purpose. Resolving a bare file name against the channel file's own URL would silently produce URLs under `/dev/` that 404, so a reader that expects a release manifest should fail loudly on `bundleVersion` rather than half-succeed. Adapter code should map an entry straight onto whatever local package record the consumer already has, taking `downloadUrl`, `sha512`, `size`, `version` and `compatVersion` as they are.

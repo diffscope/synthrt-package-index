@@ -152,3 +152,12 @@ GET <channels[i].url>            -> wolf.json / otter.json
 - `downloadUrl` 已经是绝对 URL。不要拿 `file` 或它去相对抓取渠道文件的那个 URL 做解析。
 - 一个 id 可能以不同版本出现多次，所以不要假设每个 id 只有一条。数组按 id 排序，同一 id 内最新在前，所以整体不是按版本排序的。
 - `index.json` 里的 `ref` 指明这些文件当前发布在哪个分支。把 raw URL 作为入口，不要硬编码 `dev`，因为这个索引仍在开发中，稳定后发布分支会改成 `main`。
+
+### 渠道文件不是 release 清单
+
+`<channel>.json` 的形状和 release 发布的 `manifest.json` 不同，按其中一个写的读取器读不了另一个。有两点差异要紧：
+
+- release 清单有顶层 `bundleVersion`，因为它只描述一个 bundle。渠道文件聚合了多个 release，没有单一 bundle 版本可报：它有 `schemaVersion` 和 `latestRelease`，每个 release 的 `bundleVersion` 在 `releases[]` 里。
+- release 清单用裸文件名指压缩包，指望读取器相对清单 URL 解析，这能成立是因为清单就躺在它的压缩包旁边。这里的条目跨多个 release 目录，所以每条都带自己的绝对 `downloadUrl`。
+
+这两点差异是有意保留的。拿裸文件名去相对渠道文件自己的 URL 解析，会静默生成 `/dev/` 下必然 404 的 URL，所以期待 release 清单的读取器应该在 `bundleVersion` 上明确报错，而不是半成功。适配代码应把条目直接映射到消费方本地已有的包记录，`downloadUrl`、`sha512`、`size`、`version`、`compatVersion` 照取即可。
