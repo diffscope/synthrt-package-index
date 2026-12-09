@@ -36,6 +36,7 @@
       "directory": "wolf-g2p-multi",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Multilingual G2P backend G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -54,6 +55,7 @@
       "directory": "wolf-g2p-pinyin",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Shared cpp-pinyin G2P backend for Mandarin and Cantonese.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -72,6 +74,7 @@
       "directory": "wolf-lang-cmn",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Mandarin G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -90,6 +93,7 @@
       "directory": "wolf-lang-deu",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "German G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -108,6 +112,7 @@
       "directory": "wolf-lang-eng",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "English G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
@@ -127,6 +132,7 @@
       "directory": "wolf-lang-fil",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Filipino G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -145,6 +151,7 @@
       "directory": "wolf-lang-fra",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "French G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -163,6 +170,7 @@
       "directory": "wolf-lang-ita",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Italian G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
@@ -182,6 +190,7 @@
       "directory": "wolf-lang-jpn",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Japanese G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -200,6 +209,7 @@
       "directory": "wolf-lang-kor",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Korean G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
@@ -219,6 +229,7 @@
       "directory": "wolf-lang-por",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Portuguese G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
@@ -238,6 +249,7 @@
       "directory": "wolf-lang-rus",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Russian G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -256,6 +268,7 @@
       "directory": "wolf-lang-spa",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Spanish G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -274,6 +287,7 @@
       "directory": "wolf-lang-yue",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Cantonese G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
@@ -292,6 +306,7 @@
       "directory": "wolf-lang-zxx",
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
+      "description": "Passthrough language for text that carries no linguistic content.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"

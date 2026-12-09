@@ -14,9 +14,11 @@ the package provides at runtime. A package declares that inside its archive:
 names the interface it implements and the level of that interface. Each pair is
 published as one `"<interface>@<level>"` string in the optional `contracts` array
 of an entry, because a consumer that knows which interfaces it hosts can rule a
-package out before downloading it. The declarations are read from the archive
-with HTTP range requests, so learning them costs a few tens of kilobytes per
-package instead of the size of the archive.
+package out before downloading it. The same descriptor states a one-line
+`description` of the package, which becomes the optional `description` field of
+the entry. The descriptor and the declarations are read from the archive with
+HTTP range requests, so learning both costs a few tens of kilobytes per package
+instead of the size of the archive.
 
 Determinism: no wall-clock value is ever written. Every timestamp in the output
 is copied from upstream release metadata, and every collection is sorted before
@@ -36,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import posixpath
@@ -43,6 +46,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import zlib
@@ -78,6 +82,7 @@ ENTRY_FIELD_ORDER = [
     "directory",
     "publishedAt",
     "sourceRelease",
+    "description",
     "contracts",
 ]
 
@@ -89,6 +94,12 @@ PASSTHROUGH_EXAMPLE_FIELDS = ("file", "breaking", "models")
 # be read carries no key at all rather than a key that reads as "provides
 # nothing".
 CONTRACTS_KEY = "contracts"
+
+# Entry key that states the one-line text the package gives itself. Optional for
+# the same reason: a package that states none and one whose descriptor could not
+# be read both carry no key, so a consumer renders an empty line either way
+# instead of being told the package has no purpose.
+DESCRIPTION_KEY = "description"
 
 # A zip reader only needs two small regions of an archive: the end of central
 # directory record near its end, and the members that record points at. Both are
@@ -107,6 +118,17 @@ ZIP_HEADER_SLACK = 1024
 # Upper bound on one batched read of the declarations of a package. A package
 # whose declarations are further apart than this is read member by member.
 ZIP_BATCH_LIMIT = 4 * 1024 * 1024
+
+# Attempts one range request gets before its failure is reported. The asset host
+# drops a connection often enough that a single attempt would cost a whole
+# package its declarations on most syncs, and a dropped connection says nothing
+# about the package. A retry re-asks for the same bytes, so a failure that is
+# real (a server that ignores the range header, a missing asset) still surfaces
+# after the last attempt instead of being retried forever.
+FETCH_ATTEMPTS = 3
+
+# Seconds to wait before attempt two and before attempt three.
+FETCH_RETRY_DELAY = 1.0
 
 
 def warn(message: str) -> None:
@@ -188,7 +210,9 @@ def fetch_range(url: str, start: int, end: int) -> bytes:
 
     A server that ignores the range header answers with the whole body, which for
     a package archive is hundreds of megabytes, so that answer is refused before
-    its body is read instead of being accepted as a slow full download.
+    its body is read instead of being accepted as a slow full download. A refused
+    range is not retried, because the answer would not change. A connection the
+    asset host dropped is retried, because that one may well answer next time.
     """
     if end < start:
         raise ValueError(f"empty byte range {start}-{end}")
@@ -199,10 +223,19 @@ def fetch_range(url: str, start: int, end: int) -> bytes:
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         request.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(request) as response:
-        if response.status != 206:
-            raise RuntimeError(f"byte range {start}-{end} answered with status {response.status}")
-        return response.read()
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(request) as response:
+                if response.status != 206:
+                    raise RuntimeError(
+                        f"byte range {start}-{end} answered with status {response.status}"
+                    )
+                return response.read()
+        except (OSError, http.client.HTTPException):
+            if attempt == FETCH_ATTEMPTS:
+                raise
+            time.sleep(FETCH_RETRY_DELAY * attempt)
+    raise AssertionError("unreachable")
 
 
 def archive_members(url: str, size: int) -> list:
@@ -310,14 +343,17 @@ def read_members(url: str, size: int, members: list) -> dict:
     return texts
 
 
-def archive_contracts(url: str, size: int, directory: str) -> list:
-    """Read the inference contracts a package declares inside its archive.
+def archive_declarations(url: str, size: int, directory: str) -> dict:
+    """Read what a package states about itself inside its archive.
 
-    desc.json names the declarations of the package, and each of those states the
-    interface it implements and the level of that interface. Both are read and
-    joined as `"<interface>@<level>"`, the form a consumer names a contract with
-    when it asks which ones it hosts, so the order is the one the package
-    declares its contracts in.
+    desc.json names the description of the package and lists its inference
+    declarations, and each of those states the interface it implements and the
+    level of that interface. One read of the descriptor answers both questions:
+    the description as the package wrote it, and every declaration joined as
+    `"<interface>@<level>"`, the form a consumer names a contract with when it
+    says which ones it hosts. Contracts keep the order the package declares them
+    in. The keys are always present in the result, and either value is None or
+    empty when the package states none of it.
     """
     root = directory.strip("/")
     members = {member["name"]: member for member in archive_members(url, size)}
@@ -325,6 +361,15 @@ def archive_contracts(url: str, size: int, directory: str) -> list:
     if descriptor_name not in members:
         raise RuntimeError(f"archive carries no {descriptor_name}")
     descriptor = json.loads(read_members(url, size, [members[descriptor_name]])[descriptor_name])
+
+    description = descriptor.get(DESCRIPTION_KEY)
+    if isinstance(description, str):
+        description = description.strip() or None
+    else:
+        if description is not None:
+            warn(f"{descriptor_name}: description is not a string, dropped")
+        description = None
+
     paths = []
     for declaration in descriptor.get("contributions", {}).get("inference", []):
         path = str(declaration.get("path", "")).replace("\\", "/")
@@ -345,7 +390,7 @@ def archive_contracts(url: str, size: int, directory: str) -> list:
             contracts.append(f"{interface}@{level}")
         else:
             warn(f"{path}: states no interface and level, skipped")
-    return contracts
+    return {CONTRACTS_KEY: contracts, DESCRIPTION_KEY: description}
 
 
 def manifest_contracts(value, label: str) -> list:
@@ -410,44 +455,61 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
     if entry["id"] is None or entry["version"] is None:
         raise SystemExit(f"error: {channel}:{source_release} manifest entry missing id or version")
 
-    # A manifest may state the contracts of a package itself, and one that does is
-    # taken at its word, rewritten into the published string form. Until it does,
-    # they are read from the archive, because the declaration of a package lives
-    # there rather than in the release metadata. A read that fails removes the key
-    # instead of failing the sync: the rest of the entry still describes a
-    # downloadable package, and the warning stays visible.
+    # A manifest may state the contracts or the description of a package itself,
+    # and one that does is taken at its word, rewritten into the published form.
+    # Until it does, they are read from the archive, because the declaration of a
+    # package lives there rather than in the release metadata. A read that fails
+    # removes those keys instead of failing the sync: the rest of the entry still
+    # describes a downloadable package, and the warning stays visible.
+    label = f"{channel}:{entry['id']}@{entry['version']}"
     stated = package.get(CONTRACTS_KEY)
     contracts = None
-    known = stated is not None
-    if known:
+    contracts_known = stated is not None
+    if contracts_known:
         try:
-            contracts = manifest_contracts(stated, f"{channel}:{entry['id']}@{entry['version']}")
+            contracts = manifest_contracts(stated, label)
         except ValueError as error:
-            warn(f"{channel}:{entry['id']}@{entry['version']} contracts unusable: {error}")
-            known = False
-    if not known and download_url:
+            warn(f"{label} contracts unusable: {error}")
+            contracts_known = False
+
+    description = package.get(DESCRIPTION_KEY)
+    if isinstance(description, str):
+        description = description.strip() or None
+    elif description is not None:
+        warn(f"{label} description is not a string, dropped")
+        description = None
+
+    if (not contracts_known or description is None) and download_url:
         asset = assets.get(file_name) or {}
         size = asset.get("size", package.get("size"))
         directory = package.get("directory")
         if isinstance(size, int) and isinstance(directory, str) and directory:
             try:
-                contracts = archive_contracts(download_url, size, directory)
-                known = True
+                found = archive_declarations(download_url, size, directory)
             except (RuntimeError, ValueError, KeyError, OSError, struct.error) as error:
-                warn(f"{channel}:{entry['id']}@{entry['version']} contracts unavailable: {error}")
+                warn(f"{label} package descriptor unavailable: {error}")
+            else:
+                if description is None:
+                    description = found[DESCRIPTION_KEY]
+                if not contracts_known:
+                    contracts = found[CONTRACTS_KEY]
+                    contracts_known = True
         else:
             warn(
-                f"{channel}:{entry['id']}@{entry['version']} contracts unavailable: "
+                f"{label} package descriptor unavailable: "
                 f"the manifest states no archive size or directory"
             )
-    if known:
+
+    if description is not None:
+        entry[DESCRIPTION_KEY] = description
+    if contracts_known:
         entry[CONTRACTS_KEY] = contracts
 
     # Preserve everything upstream sent that we did not normalize ourselves.
-    # contracts is the one key that is never passed through verbatim: its shape is
+    # contracts and description are never passed through verbatim: their shape is
     # this script's, so a stated value was rewritten above or dropped there.
     for key in sorted(package):
-        if key not in entry and key != CONTRACTS_KEY:
+        if key not in entry and key != CONTRACTS_KEY and key != DESCRIPTION_KEY:
             entry[key] = package[key]
     return entry
 

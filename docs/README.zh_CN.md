@@ -87,15 +87,24 @@ docs/README.zh_CN.md  本文件
 | `directory` | release 给这个包的目录名。仅供参考：真正的安装目标取自压缩包内的 `desc.json`。 |
 | `publishedAt` | `sourceRelease` 的发布时间。 |
 | `sourceRelease` | 条目来源的 tag，原样保留。 |
+| `description` | 可选。包在自己的 `desc.json` 里给自己写的一行文字，例如 `"Mandarin G2P resources."`。包没有写，或者它的声明文件读不出来时，这个键不出现。 |
 | `contracts` | 可选。包实现了哪些接口，元素为 `"<interface>@<level>"` 字符串，例如 `"org.openvpi.otter.inference.F0@1"`。包没有声明任何契约时为空数组，声明读不出来时整个键不出现。 |
 
 条目还带上游清单条目里声明的一切其他字段，原样保留、不做解释。当前是两渠道都有的 `file`（资产文件名）、wolf 的 `breaking`（布尔值）和 otter 的 `models`（内部文件名到 SHA-512 摘要的映射）。看不懂某个额外字段的消费方可以忽略它。`breaking` 和 `models` 是带过来而不是丢掉，这样未来的消费方不必等这个索引改动就能用上它们。
 
+### `description`
+
+`description` 是包在 `desc.json` 里给自己写的说明文字，例如 `"Mandarin G2P resources."` 或 `"Passthrough language for text that carries no linguistic content."`。消费方把它当作行内那行「摘要」显示，所以索引原样发布，只去掉首尾空白。
+
+它是可选键，理由是两条，和 `contracts` 相同：包可能没写，声明文件也可能读不出来。这两种情况在这里没有区别，因为都没有文字可显示，所以键直接不出现，而不是给一个空字符串。`description` 本身不增加流量：它和契约出自同一份声明文件，在同一次 range 请求里读回来。
+
+没有任何机制保证这段文字说的是这个包而不是它所属的项目，也不保证各条目之间不重复。当前就有一个渠道的包共用同一句：otter 的每个包写的都是项目的 tagline，因为它们的包声明自己没写，打包脚本补上了这句话。消费方不能把 `description` 当名字用，更不能当身份用。身份是 `id`。
+
 ### `contracts`
 
-`contracts` 是这个索引里唯一一个上游 release 清单不提供的字段，也正是它让条目能回答清单回答不了的问题：托管某组接口的消费方能不能用这个版本。包把这个信息声明在压缩包里。`desc.json` 列出包的 inference 贡献，每个被指向的声明里写着它实现的 `interface` 和该接口的 `level`，例如 `org.openvpi.otter.inference.F0` 的 `1` 级。
+`contracts` 让条目能回答 release 清单回答不了的问题：托管某组接口的消费方能不能用这个版本。包把这个信息声明在压缩包里。`desc.json` 列出包的 inference 贡献，每个被指向的声明里写着它实现的 `interface` 和该接口的 `level`，例如 `org.openvpi.otter.inference.F0` 的 `1` 级。
 
-这些声明相对旁边的模型文件很小，所以脚本用 HTTP range 请求读它们：先读一次压缩包的中央目录，再按声明各读一次。要知道一个 300 MB 包的契约，传输量是几十 KB，而不是整个压缩包。每个契约写成 `<interface>@<level>`，即消费方声明自己托管哪些契约时用的同一形式，读这个数组不需要再解释嵌套结构。`contracts` 保留为可选键，是因为这次读取可能失败。键缺失表示索引不知道这个包提供什么，这与空数组不同，原因记录在渠道文件的 `warnings` 里。如果上游清单将来自己声明 `contracts`，就以清单为准，同样改写成字符串形式，不再读压缩包。
+这些声明相对旁边的模型文件很小，所以脚本用 HTTP range 请求读它们：先读一次压缩包的中央目录，再按声明各读一次。要知道一个 300 MB 包的契约，传输量是几十 KB，而不是整个压缩包。每个契约写成 `<interface>@<level>`，即消费方声明自己托管哪些契约时用的同一形式，读这个数组不需要再解释嵌套结构。`contracts` 保留为可选键，是因为这次读取可能失败。键缺失表示索引不知道这个包提供什么，这与空数组不同，脚本生成文件时会把原因作为警告打印出来。如果上游清单将来自己声明 `contracts`，就以清单为准，同样改写成字符串形式，不再读压缩包。
 
 只有 inference 贡献会成为契约。包贡献的其他东西不在这个字段里体现。
 
@@ -107,7 +116,7 @@ docs/README.zh_CN.md  本文件
 python3 scripts/sync.py
 ```
 
-脚本读取文件顶部列出的每个渠道的全部非 draft release，抓取各自的 `manifest.json`，读每个包压缩包里的声明，重建三个 JSON 文件，并打印每渠道摘要。新增渠道就是在 `CHANNELS` 里加一项。
+脚本读取文件顶部列出的每个渠道的全部非 draft release，抓取各自的 `manifest.json`，读每个包压缩包里的声明，重建三个 JSON 文件，并打印每渠道摘要。新增渠道就是在 `CHANNELS` 里加一项。资产主机掐断的 range 请求会先重试，之后才把包判为读不出来，因为断连接本身并不说明包有问题。
 
 想在不写文件的前提下看仓库里的文件是否过期：
 
@@ -140,7 +149,9 @@ python scripts/sync.py
 
 两个渠道当前都是零告警：每个非 draft release 都带 `manifest.json`，也没有包版本重复出现。
 
-上游的 release 清单不声明契约，所以每次同步都要从压缩包里读。那是这份信息目前唯一存在的位置，也是 `contracts` 保留为可选键的原因。如果某个渠道仓库把声明补进它的 release 清单，脚本就能免掉这些读取，键也会变成恒有，但那是上游的改动，不是这里的。
+上游的 release 清单既不声明契约也不声明说明文字，所以每次同步都要从压缩包里读这两样。那是这份信息目前唯一存在的位置，也是 `contracts` 和 `description` 都保留为可选键的原因。如果某个渠道仓库把它们补进 release 清单，脚本就能免掉这些读取，键也会变成恒有，但那是上游的改动，不是这里的。
+
+otter 的每个包当前都写着同一句 `description`。那些包声明自己没写说明文字，otter 的打包脚本就用项目的 tagline 补上，于是 otter 条目的摘要说的是这个运行时，而不是具体哪个分析器。等这些声明各自带上自己的文字，说明就会按包区分。
 
 有两件事这个索引有意不解决：
 
@@ -158,12 +169,13 @@ GET <channels[i].url>            -> wolf.json / otter.json
 
 之后按包 id 从 `packages[]` 选一个条目，下载 `downloadUrl`，并在 SHA-512 与大小和 `sha512`、`size` 不符时拒绝结果。消费方有版本要求时先按 `compatVersion` 过滤，因为某 id 的最新版本不一定兼容。装包的理由是要用某个接口实现时，按 `contracts` 过滤：没有声明这个接口的版本，装上也用不了，值得在下载之前就排除，而不是下载之后才发现。
 
-有四个细节容易搞错：
+有五个细节容易搞错：
 
 - `downloadUrl` 已经是绝对 URL。不要拿 `file` 或它去相对抓取渠道文件的那个 URL 做解析。
 - 一个 id 可能以不同版本出现多次，所以不要假设每个 id 只有一条。数组按 id 排序，同一 id 内最新在前，所以整体不是按版本排序的。
 - `index.json` 里的 `ref` 指明这些文件当前发布在哪个分支。把 raw URL 作为入口，不要硬编码 `dev`，因为这个索引仍在开发中，稳定后发布分支会改成 `main`。
 - `contracts` 键缺失表示索引不知道这个包提供什么，这和包什么都不提供不是一回事。需要某个接口的消费方应把缺失当成「无法确认」，绝不当成「不需要」。
+- `description` 是给行显示的一行文字，不是名字，更不是身份。两个条目可能写着一模一样的文字，这个键也可能不出现，所以消费方拿 `id` 当行标题，没有摘要就显示空行，不要自己编一个。
 
 ### 渠道文件不是 release 清单
 
@@ -172,4 +184,4 @@ GET <channels[i].url>            -> wolf.json / otter.json
 - release 清单有顶层 `bundleVersion`，因为它只描述一个 bundle。渠道文件聚合了多个 release，没有单一 bundle 版本可报：它有 `schemaVersion` 和 `latestRelease`，每个 release 的 `bundleVersion` 在 `releases[]` 里。
 - release 清单用裸文件名指压缩包，指望读取器相对清单 URL 解析，这能成立是因为清单就躺在它的压缩包旁边。这里的条目跨多个 release 目录，所以每条都带自己的绝对 `downloadUrl`。
 
-这两点差异是有意保留的。拿裸文件名去相对渠道文件自己的 URL 解析，会静默生成 `/dev/` 下必然 404 的 URL，所以期待 release 清单的读取器应该在 `bundleVersion` 上明确报错，而不是半成功。适配代码应把条目直接映射到消费方本地已有的包记录，`downloadUrl`、`sha512`、`size`、`version`、`compatVersion` 照取即可，需要知道包实现什么时再取 `contracts`。
+这两点差异是有意保留的。拿裸文件名去相对渠道文件自己的 URL 解析，会静默生成 `/dev/` 下必然 404 的 URL，所以期待 release 清单的读取器应该在 `bundleVersion` 上明确报错，而不是半成功。适配代码应把条目直接映射到消费方本地已有的包记录，`downloadUrl`、`sha512`、`size`、`version`、`compatVersion` 照取即可，需要知道包实现什么时再取 `contracts`，需要在界面上显示摘要时再取 `description`。

@@ -36,6 +36,7 @@
       "directory": "otter-game",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "description": "Orchestratable Transcription, Timing and Expression Runtime",
       "contracts": [
         "org.openvpi.otter.inference.Note@1"
       ],
@@ -60,6 +61,7 @@
       "directory": "otter-hfa",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "description": "Orchestratable Transcription, Timing and Expression Runtime",
       "contracts": [
         "org.openvpi.otter.inference.Align@1"
       ],
@@ -85,6 +87,7 @@
       "directory": "otter-key",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "description": "Orchestratable Transcription, Timing and Expression Runtime",
       "contracts": [
         "org.openvpi.otter.inference.Key@1"
       ],
@@ -105,6 +108,7 @@
       "directory": "otter-rmvpe",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "description": "Orchestratable Transcription, Timing and Expression Runtime",
       "contracts": [
         "org.openvpi.otter.inference.F0@1"
       ],
@@ -125,6 +129,7 @@
       "directory": "otter-tempo",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "description": "Orchestratable Transcription, Timing and Expression Runtime",
       "contracts": [
         "org.openvpi.otter.inference.Tempo@1"
       ],
@@ -145,6 +150,7 @@
       "directory": "otter-tifa",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "description": "Orchestratable Transcription, Timing and Expression Runtime",
       "contracts": [
         "org.openvpi.otter.inference.Align@1"
       ],

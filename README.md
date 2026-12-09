@@ -87,15 +87,24 @@ The only file a consumer needs in order to discover channels. It does not list p
 | `directory` | Directory name the release gives the package. Advisory: the real install target comes from the `desc.json` inside the archive. |
 | `publishedAt` | Publish time of `sourceRelease`. |
 | `sourceRelease` | Tag the entry came from, verbatim. |
+| `description` | Optional. The one line of text the package states for itself in its `desc.json`, for example `"Mandarin G2P resources."`. Absent when the package states none or its descriptor could not be read. |
 | `contracts` | Optional. The interfaces the package implements, as `"<interface>@<level>"` strings, for example `"org.openvpi.otter.inference.F0@1"`. Empty when the package declares none, absent when its declarations could not be read. |
 
 Entries also carry anything else the upstream manifest entry declared, unchanged and uninterpreted. Today that is `file` (the asset file name) on both channels, `breaking` (a boolean) on wolf, and `models` (a map of inner file names to SHA-512 digests) on otter. A consumer that does not understand an extra field can ignore it. `breaking` and `models` are carried through rather than dropped so that a future consumer does not need this index to change before it can use them.
 
+### `description`
+
+`description` is the text a package gives itself in its `desc.json`, for example `"Mandarin G2P resources."` or `"Passthrough language for text that carries no linguistic content."`. A consumer shows it as the one-line summary of a row, so it is published as the package wrote it, with only surrounding whitespace removed.
+
+It is optional, and for the same two reasons `contracts` is: a package may state none, and the descriptor may be unreadable. Those two cases are one case here, because either way there is no text to show, so the key is absent rather than empty. `description` adds no traffic of its own: it is read from the same descriptor the contracts come from, in the same range request.
+
+Nothing guarantees that the text names the package rather than the project it belongs to, nor that it is unique across entries. One channel's packages currently share it: every otter package states the same sentence there, because those package declarations state none of their own and the packaging script fills in the project tagline. A consumer must not use `description` as a name or as an identity. `id` is the identity.
+
 ### `contracts`
 
-`contracts` is the one field here that a release manifest does not state, and it is why an entry can answer a question the manifest cannot: whether this version is usable by a consumer that hosts a given set of interfaces. A package declares it inside its archive. `desc.json` lists the package's inference contributions, and the declaration each of those points at states the `interface` it implements and the `level` of that interface, for example `org.openvpi.otter.inference.F0` at level `1`.
+`contracts` is the field that lets an entry answer a question the release manifest cannot: whether this version is usable by a consumer that hosts a given set of interfaces. A package declares it inside its archive. `desc.json` lists the package's inference contributions, and the declaration each of those points at states the `interface` it implements and the `level` of that interface, for example `org.openvpi.otter.inference.F0` at level `1`.
 
-The declarations are small next to the model files they sit beside, so the script reads them with HTTP range requests: one read of the archive's central directory, then one per declaration. Learning the contracts of a 300 MB package moves a few tens of kilobytes, not the archive. Each contract is written `<interface>@<level>`, the form a consumer names one in when it states which contracts it hosts, so reading the array needs no nested shape decoded. `contracts` stays optional because that read can fail. An absent key means the index does not know what the package provides, which is different from an empty list, and the reason is recorded in the channel file's `warnings`. If an upstream manifest ever states `contracts` itself, that value is taken as it stands, rewritten into the same string form, and the archive is not read.
+The declarations are small next to the model files they sit beside, so the script reads them with HTTP range requests: one read of the archive's central directory, then one per declaration. Learning the contracts of a 300 MB package moves a few tens of kilobytes, not the archive. Each contract is written `<interface>@<level>`, the form a consumer names one in when it states which contracts it hosts, so reading the array needs no nested shape decoded. `contracts` stays optional because that read can fail. An absent key means the index does not know what the package provides, which is different from an empty list, and the script prints the reason as a warning when it builds the file. If an upstream manifest ever states `contracts` itself, that value is taken as it stands, rewritten into the same string form, and the archive is not read.
 
 Only inference contributions become contracts. A package that contributes something other than an inference states that elsewhere, not here.
 
@@ -107,7 +116,7 @@ There is no scheduled workflow. The files are regenerated by hand:
 python3 scripts/sync.py
 ```
 
-The script reads every non-draft release of every channel listed at the top of the file, fetches each `manifest.json`, reads the declarations each package archive carries, rebuilds the three JSON files, and prints a per-channel summary. Adding a channel is one entry in `CHANNELS`.
+The script reads every non-draft release of every channel listed at the top of the file, fetches each `manifest.json`, reads the declarations each package archive carries, rebuilds the three JSON files, and prints a per-channel summary. Adding a channel is one entry in `CHANNELS`. A range request the asset host drops is retried before the package is reported as unreadable, because a dropped connection says nothing about the package.
 
 To see whether the checked-in files are out of date without writing anything:
 
@@ -140,7 +149,9 @@ The `warnings` array in each channel file is the authoritative list, and `index.
 
 Both channels currently report zero warnings: every non-draft release carries a `manifest.json`, and no package version appears twice.
 
-The upstream release manifests do not state contracts, so every sync reads them out of the archives. That is the only place the information exists today, and it is why `contracts` is optional. A channel repository that added the declarations to its release manifest would let this script skip those reads and would make the key unconditional, but that is a change upstream rather than here.
+The upstream release manifests state neither contracts nor descriptions, so every sync reads both out of the archives. That is the only place the information exists today, and it is why `contracts` and `description` are optional. A channel repository that stated them in its release manifest would let this script skip those reads and make the keys unconditional, but that is a change upstream rather than here.
+
+Every otter package currently states the same `description`. Those package declarations state none of their own, so otter's packaging script fills in the tagline of the project, and the summary of an otter row therefore names the runtime rather than the analyzer. Descriptions are per package as soon as the declarations carry their own text.
 
 Two things this index deliberately does not solve:
 
@@ -158,12 +169,13 @@ GET <channels[i].url>            -> wolf.json / otter.json
 
 Then, per package id, choose an entry from `packages[]` and download `downloadUrl`, rejecting the result unless its SHA-512 and size match `sha512` and `size`. Filter by `compatVersion` first when the consumer has a required version, because the newest version of an id is not necessarily compatible. Filter by `contracts` when the reason for installing is that the package implements a particular interface: a version that does not declare the interface cannot be made usable by installing it, so it is worth rejecting before the download rather than after it.
 
-Four details are easy to get wrong:
+Five details are easy to get wrong:
 
 - `downloadUrl` is already absolute. Do not resolve it, or `file`, against the URL the channel file was fetched from.
 - An id may appear more than once with different versions, so do not assume one entry per id. The array is sorted by id and, within an id, newest version first, so it is not ordered by version across the whole array.
 - `ref` in `index.json` names the branch these files are currently published on. Treat the raw URLs as the entry point rather than hard-coding `dev`, because this index is still under development and the published branch will change to `main` when it stabilizes.
 - An absent `contracts` key means the index does not know what the package provides, which is not the same as the package providing nothing. A consumer that needs a given interface should read a missing key as "cannot confirm", never as "provides nothing".
+- `description` is a line of text for a row, not a name and not an identity. Two entries may carry the same text, and the key may be absent, so a consumer falls back to `id` for the header of a row and shows no summary instead of inventing one.
 
 ### A channel file is not a release manifest
 
@@ -172,4 +184,4 @@ A `<channel>.json` file is not shaped like the `manifest.json` a release publish
 - A release manifest has a top-level `bundleVersion`, because it describes exactly one bundle. A channel file aggregates many releases, so there is no single bundle version to report: it has `schemaVersion` and `latestRelease` instead, with per-release `bundleVersion` inside `releases[]`.
 - A release manifest names its archives by bare file name, expecting the reader to resolve them against the manifest URL, which works because the manifest sits next to its archives. Entries here span several release directories, so each one carries its own absolute `downloadUrl`.
 
-Both differences exist on purpose. Resolving a bare file name against the channel file's own URL would silently produce URLs under `/dev/` that 404, so a reader that expects a release manifest should fail loudly on `bundleVersion` rather than half-succeed. Adapter code should map an entry straight onto whatever local package record the consumer already has, taking `downloadUrl`, `sha512`, `size`, `version` and `compatVersion` as they are, and `contracts` when it needs to know what the package implements.
+Both differences exist on purpose. Resolving a bare file name against the channel file's own URL would silently produce URLs under `/dev/` that 404, so a reader that expects a release manifest should fail loudly on `bundleVersion` rather than half-succeed. Adapter code should map an entry straight onto whatever local package record the consumer already has, taking `downloadUrl`, `sha512`, `size`, `version` and `compatVersion` as they are, `contracts` when it needs to know what the package implements, and `description` when it needs a line to show.
