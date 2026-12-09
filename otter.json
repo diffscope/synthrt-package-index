@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "channel": "otter",
+  "source": {
+    "repository": "diffscope/otter",
+    "releasesApi": "https://api.github.com/repos/diffscope/otter/releases",
+    "releasesPage": "https://github.com/diffscope/otter/releases"
+  },
+  "updatedAt": "2026-12-07T21:30:38Z",
+  "latestRelease": "models-v0.1",
+  "releaseCount": 1,
+  "packageCount": 6,
+  "versionCount": 6,
+  "warnings": [],
+  "releases": [
+    {
+      "tag": "models-v0.1",
+      "name": "models-v0.1: six packages at 0.1.0.0",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "manifestPresent": true,
+      "bundleVersion": "0.1.0.0",
+      "packageCount": 6
+    }
+  ],
+  "packages": [
+    {
+      "id": "otter/game",
+      "version": "0.1.0.0",
+      "compatVersion": "0.1.0.0",
+      "channel": "otter",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "downloadUrl": "https://github.com/diffscope/otter/releases/download/models-v0.1/otter-game-0.1.0.0.zip",
+      "sha512": "2d68e35af88ea850585fe84a1cdee1c6b5650dc2e66cfa606e7c5a67281fb7a50f8d819f73c316364220fdef29870a8fa50e0458679cd0735cc05a65d435e969",
+      "size": 45724845,
+      "directory": "otter-game",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "sourceRelease": "models-v0.1",
+      "file": "otter-game-0.1.0.0.zip",
+      "models": {
+        "bd2dur.onnx": "f5f6026cb691b287f88379d67277d9507b4c81e3222c98308905224d47820e2887bb5fa1d19bdfa9a7e06b38f5f2688d5de4743c8808ed966cfd7341d3e3cbdf",
+        "dur2bd.onnx": "ef01bae3ae181e2b401797331089c8f9a3183a2854ed68460b6c622abdb8aceb42818fcf981476978ee811b5100793d40e4c375ad7bb3e985f07d6c741102695",
+        "encoder.onnx": "2aef1635979240c714e6bc044a14c6f168f946576951f1e021a98d40d545d6098d89f98ca52ed8ee373a46436f71641dc68c2fa3712493e1b2950fda4c3a7903",
+        "estimator.onnx": "fb7fd9e902be8686a1a553ccd82cce750591425e8406f0e3efc8be8afb40bd109fdbca3b5ff41e91ab35a55658ae3558a088f23dc50539fae12b32e426729f50",
+        "segmenter.onnx": "a049733b7fb716107048d9bd2f13acc090a882a79c4c44f3df66a0f9339bbe4428637494ae2f022fbe4236b8c5a50ff065987fb45b469bb92014800a3811de50"
+      }
+    },
+    {
+      "id": "otter/hfa",
+      "version": "0.1.0.0",
+      "compatVersion": "0.1.0.0",
+      "channel": "otter",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "downloadUrl": "https://github.com/diffscope/otter/releases/download/models-v0.1/otter-hfa-0.1.0.0.zip",
+      "sha512": "aa26521b4e675f3fc9da95707fc219117b88863b7d883c24fe3248b8f864a5ab626fb67396d25670cacaacd973c6cfac4e6faf244386fb92ebb937fcbc745741",
+      "size": 265945812,
+      "directory": "otter-hfa",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "sourceRelease": "models-v0.1",
+      "file": "otter-hfa-0.1.0.0.zip",
+      "models": {
+        "config.json": "45878f48097aeaef49c637182c496562f1f47d293ab14842b6a69b84d2f2a5466f74e96d00dd236e70ed984c074b51069f1f40e2457849ef0186e5bfec1ac723",
+        "ds-zh-pinyin-lite.txt": "0c7383b71d8a7a85eb9a98b991572605a9681cb12913d0c8fcb7e9f09171775a85573419c88b40f365f3896f929e060d9f147f253a327b54c5bccd9c55bb79b1",
+        "ds_cmudict-07b.txt": "3531e74ff49d3e76902294b224a8cb31f58b93adfd3c443a93d6157204291141aa387f143b6b88bc60dfff53e1f57ffdfd5491fe95a42738c087066f5184c8ad",
+        "japanese_dict_full.txt": "d8c0009d4abc289050fec68561aa9beee6f661939aa3590d4402f3e2225fbf0bf8a08494c4e3aac39147a8f6aa324eab189c9abb2d55005160da9f35abc8cb73",
+        "model.onnx": "4c9ac12114a0fd49695a9a1ad7157e7bbdef6a7df97365f81c9e9842f34873213a3a253f21a53146cd3cd21b9fda67c91293a952b4da47b5fed3808ceeb63d62",
+        "vocab.json": "c8dfe4bcd36b1cb0cf9bd50b3d730e79fcc2e05babc7df34278c7c74520856d461ad22a6f55ce6c0b7e450cc766045869212b0fc3da61a2deda288e4953909a2"
+      }
+    },
+    {
+      "id": "otter/key",
+      "version": "0.1.0.0",
+      "compatVersion": "0.1.0.0",
+      "channel": "otter",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "downloadUrl": "https://github.com/diffscope/otter/releases/download/models-v0.1/otter-key-0.1.0.0.zip",
+      "sha512": "c49f53266003bf34c7bbe33d8c0248e621eb935b5089b2bec3a459cfeaa229de4788d4ef9c4c8ac9532f6043b5575503adc9159f8c4225bd30ce5020dbd281d5",
+      "size": 405106,
+      "directory": "otter-key",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "sourceRelease": "models-v0.1",
+      "file": "otter-key-0.1.0.0.zip",
+      "models": {
+        "model.onnx": "dbe17ac8845626713cc7e7f1df86bceda153713266759bcf676abd610948e7634bf882e852db400582dd3d20bf74d0bcefb67669c0e270948761a9f9d9db4ad7"
+      }
+    },
+    {
+      "id": "otter/rmvpe",
+      "version": "0.1.0.0",
+      "compatVersion": "0.1.0.0",
+      "channel": "otter",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "downloadUrl": "https://github.com/diffscope/otter/releases/download/models-v0.1/otter-rmvpe-0.1.0.0.zip",
+      "sha512": "cbdc49019c963431c0de2303b3db061f569eafd35cfd348d965f3a8135068ea9370403c268a597175b632dec8391ed761307118147ea4769062573610b4b4be2",
+      "size": 334211179,
+      "directory": "otter-rmvpe",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "sourceRelease": "models-v0.1",
+      "file": "otter-rmvpe-0.1.0.0.zip",
+      "models": {
+        "rmvpe.onnx": "14360d921853006bc5098980a017c193cdcc17820ed11fa0cf6d857df077d0f9c81b2c0acc28228996ce35d5d588358b58f266a5fb3d6feaf27253e4f87643c9"
+      }
+    },
+    {
+      "id": "otter/tempo",
+      "version": "0.1.0.0",
+      "compatVersion": "0.1.0.0",
+      "channel": "otter",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "downloadUrl": "https://github.com/diffscope/otter/releases/download/models-v0.1/otter-tempo-0.1.0.0.zip",
+      "sha512": "e6aeee809950109036cfa30d1b7126fea7e23c6fac1ec32909794b21bb1eb9bf98aeca9730ad05dc34f0e7ed3b2d2e674705a4961d4cfec2915b1a87398d6916",
+      "size": 11639583,
+      "directory": "otter-tempo",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "sourceRelease": "models-v0.1",
+      "file": "otter-tempo-0.1.0.0.zip",
+      "models": {
+        "model.onnx": "be6e6c15289e16a5e21f61915229a43fdf84d96c65a5a853a8db97c5904370b216122337fcd62b22974d8c3f966b4b11f76e4897449cc92dbea4fc34aa0a8930"
+      }
+    },
+    {
+      "id": "otter/tifa",
+      "version": "0.1.0.0",
+      "compatVersion": "0.1.0.0",
+      "channel": "otter",
+      "channelUrl": "https://github.com/diffscope/otter/releases/tag/models-v0.1",
+      "downloadUrl": "https://github.com/diffscope/otter/releases/download/models-v0.1/otter-tifa-0.1.0.0.zip",
+      "sha512": "06e886f69ab580e878b7f6fdf30db851a054340e3e3a31fa4fd0c8d2a05f989591e3f53eabeeb0a5fc174e1e36e1ad9ed9af05e0504fca627124ce74c19f6887",
+      "size": 147733422,
+      "directory": "otter-tifa",
+      "publishedAt": "2026-12-07T21:30:38Z",
+      "sourceRelease": "models-v0.1",
+      "file": "otter-tifa-0.1.0.0.zip",
+      "models": {
+        "config.json": "cf28568d80fc7590965b8d934d4e91f89d8f093da73e82423378f3fbf7d62a1b0f07d6d23e31db85532720173658e2817202673cd43900bd9ae503102fddb34f",
+        "ds-zh-pinyin-lite.txt": "0c7383b71d8a7a85eb9a98b991572605a9681cb12913d0c8fcb7e9f09171775a85573419c88b40f365f3896f929e060d9f147f253a327b54c5bccd9c55bb79b1",
+        "ds_cmudict-07b.txt": "14a7c81b36693c94cf4a3ba345d165781abf695f5c9db78792f92202c0c106ad776c92faa94e47a473c0974731c8af420120315b59e2991bcdeb323bdc60df08",
+        "japanese_dict_full.txt": "0129c6cb505e8ebd3a5454799bb62021c367737150a43460f2b527cc6280507109d3715660afd6b9a1189138de7bc5803a4b58867a1d77ca5ae3c0191f4f7a03",
+        "jyutping_dict.txt": "eb2481a880688680ba87fc8e44456d4be7479694feb97ea7889e5955003b5e9b3a5ac4239726d7cf0a8137f214e20e0fc066e345de09468b8a0000035cf8eca6",
+        "model.onnx": "e6d2638f70b64c430d7d5434e915a905ed21f19b140de1b0f480528235fd822294f45888ec58e8dda7778ed6323b12974338380bf72b7ff73b660cf7cf028618",
+        "prepare.onnx": "162b39ed14fb54048b3f38b80e112eb3263afa051b5477b8a6555185f93c7657802a87504e2e06a8f7cfb5967f8e1760a5ed391b6f9974a027b855641d4f33fd",
+        "score.onnx": "c2728285868f9956fcffc5f137cad5fe5b8eae5038572e523f4c76a3ed0ebad9978f7602f4da0f70d75716b603835785337cba8076c700359ac6f84a322e0ea0",
+        "select.onnx": "dd006e8b04a091d04326c49e6a2de9637af0b7b15df4775d70026fdbb84930cfa5d6ff7f70493b7b7812940e8a26ab306e68b433da8690782871e4530ef37d6e",
+        "spectrogram.onnx": "9ee93086f4c6d6adb505b99a4517e646852be0c66c3ef57fe1d0c72e5696579b6c5f57f649ceb87adeb0edb2990bb0c73926b4a8ceb5d55e53d4d6b97a919c90",
+        "vocabulary.json": "6b22ba112378df37be9573e50e4788d52f262481670a6fdaf1104ec9bf0c034cf1082ef1878b48f7930a0913183b7470e77f89ae448c1a0e752d57e90a110859"
+      }
+    }
+  ]
+}

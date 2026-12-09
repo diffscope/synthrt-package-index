@@ -1,0 +1,154 @@
+# synthrt-package-index
+
+Package index for the [synthrt](https://github.com/diffscope/synthrt) release channels.
+
+[中文](docs/README.zh_CN.md)
+
+synthrt loads packages, and the packages come from release pages: [wolf](https://github.com/diffscope/wolf) publishes language resources and G2P modules, [otter](https://github.com/diffscope/otter) publishes analysis models. Each release carries a `manifest.json` next to its archives, but that manifest describes only the packages of that single release. A consumer that wants to know what is available across every release has to walk the releases itself, which means one API round trip per channel and a different tag naming scheme per channel.
+
+This repository holds the result of that walk as plain JSON. An editor reads one small file to learn which channels exist, then one file per channel to learn which package versions exist. Nothing here is fetched at build time, and nothing here is a program.
+
+## This repository contains metadata only
+
+No archives are stored here, and none are mirrored. Every `downloadUrl` points at the GitHub release asset on the upstream channel repository. This repository is a cache of release metadata in a convenient shape, not a distribution channel and not a fallback mirror.
+
+## Data sources
+
+| Channel | Repository | Tag scheme | Release assets |
+| --- | --- | --- | --- |
+| `wolf` | [diffscope/wolf](https://github.com/diffscope/wolf) | `lang-v1.0.0.0` (four-segment) | `manifest.json` plus one zip per package |
+| `otter` | [diffscope/otter](https://github.com/diffscope/otter) | `models-v0.1` (trailing zeros dropped) | `manifest.json` plus one zip per package |
+
+The tag schemes differ between channels and within a channel may change, so nothing in the index is derived from parsing a tag. Versions come from the `version` field the release manifest declares, and `sourceRelease` carries the tag verbatim because the download URL depends on its exact text.
+
+## Files
+
+```
+index.json            root index: which channels exist and where their files are
+wolf.json             every wolf package version across every wolf release
+otter.json            every otter package version across every otter release
+scripts/sync.py       regenerates the three files above from upstream
+docs/README.zh_CN.md  Chinese translation of this file
+```
+
+## Schema
+
+### `index.json`
+
+The only file a consumer needs in order to discover channels. It does not list packages.
+
+| Field | Meaning |
+| --- | --- |
+| `schemaVersion` | Integer, currently `1`. Bumped when a change is not backward compatible. |
+| `ref` | Branch the `url` fields point at. |
+| `channels[]` | One entry per channel, sorted by `name`. |
+| `channels[].name` | Channel name, matching the file name. |
+| `channels[].file` | Channel file name, relative to this repository root. |
+| `channels[].url` | Canonical raw URL of that file at `ref`. |
+| `channels[].repository` | Upstream repository in `owner/name` form. |
+| `channels[].updatedAt` | Newest upstream publish time among the releases this channel's package list was built from. |
+| `channels[].latestRelease` | Tag of the newest release, including one that contributed no packages. |
+| `channels[].releaseCount` | Number of non-draft releases seen upstream. |
+| `channels[].packageCount` | Number of distinct package ids. |
+| `channels[].versionCount` | Number of package version entries. Equal to `packageCount` until a package appears in more than one release. |
+| `channels[].warningCount` | Length of that channel file's `warnings` array. |
+| `channels[].sha256` | SHA-256 of the channel file's exact bytes, so a consumer can detect a corrupted or truncated fetch. |
+
+### `<channel>.json`
+
+| Field | Meaning |
+| --- | --- |
+| `schemaVersion` | Integer, currently `1`. |
+| `channel` | Channel name, same as the file name. |
+| `source` | Upstream `repository`, plus the `releasesApi` and `releasesPage` URLs. |
+| `updatedAt` | Newest `publishedAt` among releases that carried a manifest. `null` when none did. |
+| `latestRelease` | Tag of the newest non-draft release. `releases[0]` is the same release with its details. |
+| `releaseCount` | Number of non-draft releases seen upstream. |
+| `packageCount` | Number of distinct package ids in `packages`. |
+| `versionCount` | Number of entries in `packages`. |
+| `warnings` | Sorted, human-readable gaps found while building this file. Empty means nothing was skipped. |
+| `releases[]` | Every non-draft release, newest first, whether or not it contributed packages. |
+| `packages[]` | Every package version, sorted by `id`, then newest version first within an id. |
+
+`releases[]` entries carry `tag`, `name`, `publishedAt`, `channelUrl`, `manifestPresent`, `bundleVersion` and `packageCount`. A release with `manifestPresent: false` contributed nothing and is listed only so the gap is visible.
+
+`packages[]` entries carry the fields a consumer needs to download and verify an archive:
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Package id, for example `wolf/g2p-multi` or `otter/rmvpe`. Stable across versions. |
+| `version` | Version string as the release manifest declares it. |
+| `compatVersion` | Lowest version this one stays compatible with, as the manifest declares it. |
+| `channel` | Channel name, so an entry stays self-describing once merged with other channels. |
+| `channelUrl` | HTML URL of the release the entry came from. |
+| `downloadUrl` | Absolute URL of the archive asset. Resolve nothing against it. |
+| `sha512` | Lowercase hexadecimal SHA-512 of the archive. |
+| `size` | Archive size in bytes. |
+| `directory` | Directory name the release gives the package. Advisory: the real install target comes from the `desc.json` inside the archive. |
+| `publishedAt` | Publish time of `sourceRelease`. |
+| `sourceRelease` | Tag the entry came from, verbatim. |
+
+Entries also carry anything else the upstream manifest entry declared, unchanged and uninterpreted. Today that is `file` (the asset file name) on both channels, `breaking` (a boolean) on wolf, and `models` (a map of inner file names to SHA-512 digests) on otter. A consumer that does not understand an extra field can ignore it. `breaking` and `models` are carried through rather than dropped so that a future consumer does not need this index to change before it can use them.
+
+## Manual sync
+
+There is no scheduled workflow. The files are regenerated by hand:
+
+```bash
+python3 scripts/sync.py
+```
+
+The script reads every non-draft release of every channel listed at the top of the file, fetches each `manifest.json`, rebuilds the three JSON files, and prints a per-channel summary. Adding a channel is one entry in `CHANNELS`.
+
+To see whether the checked-in files are out of date without writing anything:
+
+```bash
+python3 scripts/sync.py --check
+```
+
+That exits `0` when they match, `1` when they do not.
+
+### Requirements
+
+Python 3.9 or newer, and no third-party packages. The script uses the `gh` CLI when it is on `PATH`, because that reuses an existing login and a higher rate limit. Otherwise it calls the GitHub REST API directly, unauthenticated unless `GH_TOKEN` or `GITHUB_TOKEN` is set:
+
+```powershell
+$env:GH_TOKEN = gh auth token
+python scripts/sync.py
+```
+
+Only reads are performed against the upstream API. The script never contacts this repository, so committing and pushing stay separate, deliberate steps.
+
+### Determinism
+
+Nothing in the output depends on when the script ran. There is no generated-at timestamp, every timestamp is copied from upstream release metadata, and every collection is sorted before it is written. Running the script twice against unchanged upstream state produces byte-identical files, so `git status` stays clean and a real diff means a real upstream change. `.gitattributes` pins line endings to LF so a checkout on Windows does not create spurious changes.
+
+If you need to know when a sync was run, use the commit time of the sync commit. That is why the files do not carry the current time themselves.
+
+## Known gaps
+
+The `warnings` array in each channel file is the authoritative list, and `index.json` exposes its length per channel. It holds one entry per release that was skipped for having no `manifest.json` asset, and one per package id that appears at the same version in more than one release.
+
+Both channels currently report zero warnings: every non-draft release carries a `manifest.json`, and no package version appears twice.
+
+Two things this index deliberately does not solve:
+
+- **Withdrawn packages stay listed.** An entry is dropped only when the release that published it is deleted or turned back into a draft. If a package is simply no longer included in a newer release, its older version remains in the index, because the archive is still downloadable. A consumer that wants only the packages of the current bundle should compare `sourceRelease` against `latestRelease`.
+- **Versions are not compared here.** Entries within an id are ordered newest first, but deciding which version to install is left to the consumer, which may need a specific `compatVersion` range rather than the newest.
+
+## Consuming the index
+
+A consumer typically does three things: read `index.json` to learn the channel list, fetch each channel file, then pick a version per id.
+
+```
+GET https://raw.githubusercontent.com/diffscope/synthrt-package-index/dev/index.json
+GET <channels[i].url>            -> wolf.json / otter.json
+```
+
+Then, per package id, choose an entry from `packages[]` and download `downloadUrl`, rejecting the result unless its SHA-512 and size match `sha512` and `size`. Filter by `compatVersion` first when the consumer has a required version, because the newest version of an id is not necessarily compatible.
+
+Three details are easy to get wrong:
+
+- `downloadUrl` is already absolute. Do not resolve it, or `file`, against the URL the channel file was fetched from.
+- An id may appear more than once with different versions, so do not assume one entry per id. The array is sorted by id and, within an id, newest version first, so it is not ordered by version across the whole array.
+- `ref` in `index.json` names the branch these files are currently published on. Treat the raw URLs as the entry point rather than hard-coding `dev`, because this index is still under development and the published branch will change to `main` when it stabilizes.

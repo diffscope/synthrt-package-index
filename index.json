@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "name": "synthrt-package-index",
+  "description": "Index of SynthRT package channels. Contains metadata only, no binaries.",
+  "repository": "https://github.com/diffscope/synthrt-package-index",
+  "ref": "dev",
+  "channels": [
+    {
+      "name": "otter",
+      "file": "otter.json",
+      "url": "https://raw.githubusercontent.com/diffscope/synthrt-package-index/dev/otter.json",
+      "repository": "diffscope/otter",
+      "updatedAt": "2026-12-07T21:30:38Z",
+      "latestRelease": "models-v0.1",
+      "releaseCount": 1,
+      "packageCount": 6,
+      "versionCount": 6,
+      "warningCount": 0,
+      "sha256": "c3d94f24c0d379c3dde0ef7d610e7f1378c4e91f16360b7b399f29708d38a985"
+    },
+    {
+      "name": "wolf",
+      "file": "wolf.json",
+      "url": "https://raw.githubusercontent.com/diffscope/synthrt-package-index/dev/wolf.json",
+      "repository": "diffscope/wolf",
+      "updatedAt": "2026-10-23T08:26:36Z",
+      "latestRelease": "lang-v1.0.0.0",
+      "releaseCount": 1,
+      "packageCount": 15,
+      "versionCount": 15,
+      "warningCount": 0,
+      "sha256": "4ead08aee1b14eaa7d24212d2871f430eb0ddb27bdc3200135f4dfe1ce743789"
+    }
+  ]
+}
