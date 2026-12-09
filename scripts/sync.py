@@ -8,6 +8,16 @@ every channel, reads each manifest, and flattens them into one entry per
 (id, version) so a consumer can resolve a package without knowing which release
 it came from.
 
+A manifest states where a package comes from and how to verify it, but not what
+the package provides at runtime. A package declares that inside its archive:
+`desc.json` lists its inference contributions and each of those declarations
+names the interface it implements and the level of that interface. Those pairs
+are published as the optional `contracts` key of an entry, because a consumer
+that knows which interfaces it hosts can rule a package out before downloading
+it. The declarations are read from the archive with HTTP range requests, so
+learning them costs a few tens of kilobytes per package instead of the size of
+the archive.
+
 Determinism: no wall-clock value is ever written. Every timestamp in the output
 is copied from upstream release metadata, and every collection is sorted before
 serialization. Running the script twice against unchanged upstream state
@@ -28,11 +38,14 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import shutil
+import struct
 import subprocess
 import sys
 import urllib.error
 import urllib.request
+import zlib
 
 SCHEMA_VERSION = 1
 
@@ -65,10 +78,34 @@ ENTRY_FIELD_ORDER = [
     "directory",
     "publishedAt",
     "sourceRelease",
+    "contracts",
 ]
 
 # Upstream fields that are carried through unchanged rather than reinterpreted.
 PASSTHROUGH_EXAMPLE_FIELDS = ("file", "breaking", "models")
+
+# Entry key that states which interfaces a package implements. Optional: an entry
+# whose declarations could not be read carries no key at all rather than a key
+# that reads as "provides nothing".
+CONTRACTS_KEY = "contracts"
+
+# A zip reader only needs two small regions of an archive: the end of central
+# directory record near its end, and the members that record points at. Both are
+# fetched by range, so a package archive is never downloaded whole.
+ZIP_END_SIGNATURE = b"PK\x05\x06"
+ZIP_CENTRAL_SIGNATURE = b"PK\x01\x02"
+
+# Longest window that can still hold the end of central directory record, which
+# may be followed by an archive comment of up to 65535 bytes.
+ZIP_END_WINDOW = 22 + 65535
+
+# Slack added past a member's compressed bytes when a local header is read
+# together with it, because the extra field length is stated in the header itself.
+ZIP_HEADER_SLACK = 1024
+
+# Upper bound on one batched read of the declarations of a package. A package
+# whose declarations are further apart than this is read member by member.
+ZIP_BATCH_LIMIT = 4 * 1024 * 1024
 
 
 def warn(message: str) -> None:
@@ -145,6 +182,169 @@ def api_get_pages(path: str) -> list:
     return collected
 
 
+def fetch_range(url: str, start: int, end: int) -> bytes:
+    """Read bytes [start, end] of a URL in one request.
+
+    A server that ignores the range header answers with the whole body, which for
+    a package archive is hundreds of megabytes, so that answer is refused before
+    its body is read instead of being accepted as a slow full download.
+    """
+    if end < start:
+        raise ValueError(f"empty byte range {start}-{end}")
+    request = urllib.request.Request(url)
+    request.add_header("Range", f"bytes={start}-{end}")
+    request.add_header("Accept-Encoding", "identity")
+    request.add_header("User-Agent", "synthrt-package-index")
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request) as response:
+        if response.status != 206:
+            raise RuntimeError(f"byte range {start}-{end} answered with status {response.status}")
+        return response.read()
+
+
+def archive_members(url: str, size: int) -> list:
+    """Describe the members of a remote zip from its central directory.
+
+    The central directory is self-contained: it names every member, states its
+    compression method, digest and compressed length, and locates its local
+    header, so one read of it is enough to decide what to fetch next.
+    """
+    window = min(size, ZIP_END_WINDOW)
+    tail_start = size - window
+    tail = fetch_range(url, tail_start, size - 1)
+    record = tail.rfind(ZIP_END_SIGNATURE)
+    if record < 0:
+        raise RuntimeError("no end of central directory record in the last 64 KiB")
+    total, directory_size, directory_offset = struct.unpack_from("<HLL", tail, record + 10)
+    if total == 0xFFFF or directory_size == 0xFFFFFFFF or directory_offset == 0xFFFFFFFF:
+        raise RuntimeError("zip64 archives are not read")
+    if directory_offset + directory_size > size:
+        raise RuntimeError("central directory lies outside the archive")
+    if directory_offset >= tail_start:
+        directory = tail[directory_offset - tail_start : directory_offset - tail_start + directory_size]
+    else:
+        directory = fetch_range(url, directory_offset, directory_offset + directory_size - 1)
+
+    members = []
+    cursor = 0
+    while cursor + 46 <= len(directory) and directory[cursor : cursor + 4] == ZIP_CENTRAL_SIGNATURE:
+        method = struct.unpack_from("<H", directory, cursor + 10)[0]
+        digest, compressed = struct.unpack_from("<LL", directory, cursor + 16)
+        name_length, extra_length, comment_length = struct.unpack_from("<HHH", directory, cursor + 28)
+        offset = struct.unpack_from("<L", directory, cursor + 42)[0]
+        name = directory[cursor + 46 : cursor + 46 + name_length].decode("utf-8")
+        if compressed == 0xFFFFFFFF or offset == 0xFFFFFFFF:
+            raise RuntimeError(f"{name}: zip64 member headers are not read")
+        members.append(
+            {
+                "name": name,
+                "method": method,
+                "crc32": digest,
+                "compressed": compressed,
+                "offset": offset,
+            }
+        )
+        cursor += 46 + name_length + extra_length + comment_length
+    if len(members) != total:
+        raise RuntimeError(f"central directory states {total} members but describes {len(members)}")
+    return members
+
+
+def decode_member(member: dict, data: bytes) -> str:
+    """Inflate one member and check it against the digest the central directory states."""
+    if len(data) != member["compressed"]:
+        raise RuntimeError(f"{member['name']}: truncated member")
+    if member["method"] == 8:
+        try:
+            data = zlib.decompress(data, -15)
+        except zlib.error as error:
+            raise RuntimeError(f"{member['name']}: {error}") from error
+    elif member["method"] != 0:
+        raise RuntimeError(f"{member['name']}: compression method {member['method']} is not read")
+    # The central directory records the CRC-32 of the inflated bytes, so a member
+    # read out of a range that started at the wrong offset never decodes silently.
+    if zlib.crc32(data) != member["crc32"]:
+        raise RuntimeError(f"{member['name']}: CRC-32 mismatch")
+    return data.decode("utf-8")
+
+
+def read_member(url: str, size: int, member: dict) -> str:
+    """Read and decode one member of a remote zip on its own."""
+    reach = member["offset"] + 30 + len(member["name"].encode("utf-8")) + ZIP_HEADER_SLACK + member["compressed"]
+    blob = fetch_range(url, member["offset"], min(reach, size) - 1)
+    # The local header states its own extra field length, so one read covers the
+    # header and the bytes it introduces instead of taking two round trips.
+    name_length, extra_length = struct.unpack_from("<HH", blob, 26)
+    start = 30 + name_length + extra_length
+    return decode_member(member, blob[start : start + member["compressed"]])
+
+
+def read_members(url: str, size: int, members: list) -> dict:
+    """Read and decode selected members of a remote zip.
+
+    Members that sit close together are read in one range, which is the common
+    case because a packager writes its archive in path order and the declarations
+    of a package sort next to each other. Members too far apart to share a range
+    are read one by one, so a declaration that happens to sit beside a large model
+    file is not read through it.
+    """
+    if not members:
+        return {}
+    wanted = min(member["offset"] for member in members)
+    reach = max(
+        member["offset"] + 30 + len(member["name"].encode("utf-8")) + ZIP_HEADER_SLACK + member["compressed"]
+        for member in members
+    )
+    if reach - wanted > ZIP_BATCH_LIMIT:
+        return {member["name"]: read_member(url, size, member) for member in members}
+    chunk = fetch_range(url, wanted, min(reach, size) - 1)
+    texts = {}
+    for member in members:
+        local = member["offset"] - wanted
+        name_length, extra_length = struct.unpack_from("<HH", chunk, local + 26)
+        start = local + 30 + name_length + extra_length
+        texts[member["name"]] = decode_member(member, chunk[start : start + member["compressed"]])
+    return texts
+
+
+def archive_contracts(url: str, size: int, directory: str) -> list:
+    """Read the inference contracts a package declares inside its archive.
+
+    desc.json names the declarations of the package, and each of those states the
+    interface it implements and the level of that interface. Both are read, so the
+    pairs follow the order the package declares them in.
+    """
+    root = directory.strip("/")
+    members = {member["name"]: member for member in archive_members(url, size)}
+    descriptor_name = posixpath.join(root, "desc.json")
+    if descriptor_name not in members:
+        raise RuntimeError(f"archive carries no {descriptor_name}")
+    descriptor = json.loads(read_members(url, size, [members[descriptor_name]])[descriptor_name])
+    paths = []
+    for declaration in descriptor.get("contributions", {}).get("inference", []):
+        path = str(declaration.get("path", "")).replace("\\", "/")
+        if path:
+            paths.append(posixpath.normpath(f"{root}/{path}"))
+    missing = [path for path in paths if path not in members]
+    if missing:
+        warn(f"{directory}: desc.json names {', '.join(missing)}, which the archive does not carry")
+    texts = read_members(url, size, [members[path] for path in paths if path in members])
+    contracts = []
+    for path in paths:
+        if path not in texts:
+            continue
+        declaration = json.loads(texts[path])
+        interface = declaration.get("interface")
+        level = declaration.get("level")
+        if isinstance(interface, str) and interface and isinstance(level, int):
+            contracts.append({"interface": interface, "level": level})
+        else:
+            warn(f"{path}: states no interface and level, skipped")
+    return contracts
+
+
 def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dict:
     """Turn one upstream manifest package into one flat index entry."""
     source_release = release["tag_name"]
@@ -175,6 +375,31 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
     }
     if entry["id"] is None or entry["version"] is None:
         raise SystemExit(f"error: {channel}:{source_release} manifest entry missing id or version")
+
+    # A manifest may state the contracts of a package itself, and one that does is
+    # taken at its word. Until it does, they are read from the archive, because the
+    # declaration of a package lives there rather than in the release metadata. A
+    # read that fails removes the key instead of failing the sync: the rest of the
+    # entry still describes a downloadable package, and the warning stays visible.
+    contracts = package.get(CONTRACTS_KEY)
+    known = contracts is not None
+    if not known and download_url:
+        asset = assets.get(file_name) or {}
+        size = asset.get("size", package.get("size"))
+        directory = package.get("directory")
+        if isinstance(size, int) and isinstance(directory, str) and directory:
+            try:
+                contracts = archive_contracts(download_url, size, directory)
+                known = True
+            except (RuntimeError, ValueError, KeyError, OSError, struct.error) as error:
+                warn(f"{channel}:{entry['id']}@{entry['version']} contracts unavailable: {error}")
+        else:
+            warn(
+                f"{channel}:{entry['id']}@{entry['version']} contracts unavailable: "
+                f"the manifest states no archive size or directory"
+            )
+    if known:
+        entry[CONTRACTS_KEY] = contracts
 
     # Preserve everything upstream sent that we did not normalize ourselves.
     for key in sorted(package):

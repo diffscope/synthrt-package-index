@@ -36,6 +36,12 @@
       "directory": "otter-game",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "contracts": [
+        {
+          "interface": "org.openvpi.otter.inference.Note",
+          "level": 1
+        }
+      ],
       "file": "otter-game-0.1.0.0.zip",
       "models": {
         "bd2dur.onnx": "f5f6026cb691b287f88379d67277d9507b4c81e3222c98308905224d47820e2887bb5fa1d19bdfa9a7e06b38f5f2688d5de4743c8808ed966cfd7341d3e3cbdf",
@@ -57,6 +63,12 @@
       "directory": "otter-hfa",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "contracts": [
+        {
+          "interface": "org.openvpi.otter.inference.Align",
+          "level": 1
+        }
+      ],
       "file": "otter-hfa-0.1.0.0.zip",
       "models": {
         "config.json": "45878f48097aeaef49c637182c496562f1f47d293ab14842b6a69b84d2f2a5466f74e96d00dd236e70ed984c074b51069f1f40e2457849ef0186e5bfec1ac723",
@@ -79,6 +91,12 @@
       "directory": "otter-key",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "contracts": [
+        {
+          "interface": "org.openvpi.otter.inference.Key",
+          "level": 1
+        }
+      ],
       "file": "otter-key-0.1.0.0.zip",
       "models": {
         "model.onnx": "dbe17ac8845626713cc7e7f1df86bceda153713266759bcf676abd610948e7634bf882e852db400582dd3d20bf74d0bcefb67669c0e270948761a9f9d9db4ad7"
@@ -96,6 +114,12 @@
       "directory": "otter-rmvpe",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "contracts": [
+        {
+          "interface": "org.openvpi.otter.inference.F0",
+          "level": 1
+        }
+      ],
       "file": "otter-rmvpe-0.1.0.0.zip",
       "models": {
         "rmvpe.onnx": "14360d921853006bc5098980a017c193cdcc17820ed11fa0cf6d857df077d0f9c81b2c0acc28228996ce35d5d588358b58f266a5fb3d6feaf27253e4f87643c9"
@@ -113,6 +137,12 @@
       "directory": "otter-tempo",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "contracts": [
+        {
+          "interface": "org.openvpi.otter.inference.Tempo",
+          "level": 1
+        }
+      ],
       "file": "otter-tempo-0.1.0.0.zip",
       "models": {
         "model.onnx": "be6e6c15289e16a5e21f61915229a43fdf84d96c65a5a853a8db97c5904370b216122337fcd62b22974d8c3f966b4b11f76e4897449cc92dbea4fc34aa0a8930"
@@ -130,6 +160,12 @@
       "directory": "otter-tifa",
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
+      "contracts": [
+        {
+          "interface": "org.openvpi.otter.inference.Align",
+          "level": 1
+        }
+      ],
       "file": "otter-tifa-0.1.0.0.zip",
       "models": {
         "config.json": "cf28568d80fc7590965b8d934d4e91f89d8f093da73e82423378f3fbf7d62a1b0f07d6d23e31db85532720173658e2817202673cd43900bd9ae503102fddb34f",
