@@ -11,12 +11,12 @@ it came from.
 A manifest states where a package comes from and how to verify it, but not what
 the package provides at runtime. A package declares that inside its archive:
 `desc.json` lists its inference contributions and each of those declarations
-names the interface it implements and the level of that interface. Those pairs
-are published as the optional `contracts` key of an entry, because a consumer
-that knows which interfaces it hosts can rule a package out before downloading
-it. The declarations are read from the archive with HTTP range requests, so
-learning them costs a few tens of kilobytes per package instead of the size of
-the archive.
+names the interface it implements and the level of that interface. Each pair is
+published as one `"<interface>@<level>"` string in the optional `contracts` array
+of an entry, because a consumer that knows which interfaces it hosts can rule a
+package out before downloading it. The declarations are read from the archive
+with HTTP range requests, so learning them costs a few tens of kilobytes per
+package instead of the size of the archive.
 
 Determinism: no wall-clock value is ever written. Every timestamp in the output
 is copied from upstream release metadata, and every collection is sorted before
@@ -84,9 +84,10 @@ ENTRY_FIELD_ORDER = [
 # Upstream fields that are carried through unchanged rather than reinterpreted.
 PASSTHROUGH_EXAMPLE_FIELDS = ("file", "breaking", "models")
 
-# Entry key that states which interfaces a package implements. Optional: an entry
-# whose declarations could not be read carries no key at all rather than a key
-# that reads as "provides nothing".
+# Entry key that states which interfaces a package implements, as
+# "<interface>@<level>" strings. Optional: an entry whose declarations could not
+# be read carries no key at all rather than a key that reads as "provides
+# nothing".
 CONTRACTS_KEY = "contracts"
 
 # A zip reader only needs two small regions of an archive: the end of central
@@ -313,8 +314,10 @@ def archive_contracts(url: str, size: int, directory: str) -> list:
     """Read the inference contracts a package declares inside its archive.
 
     desc.json names the declarations of the package, and each of those states the
-    interface it implements and the level of that interface. Both are read, so the
-    pairs follow the order the package declares them in.
+    interface it implements and the level of that interface. Both are read and
+    joined as `"<interface>@<level>"`, the form a consumer names a contract with
+    when it asks which ones it hosts, so the order is the one the package
+    declares its contracts in.
     """
     root = directory.strip("/")
     members = {member["name"]: member for member in archive_members(url, size)}
@@ -339,9 +342,40 @@ def archive_contracts(url: str, size: int, directory: str) -> list:
         interface = declaration.get("interface")
         level = declaration.get("level")
         if isinstance(interface, str) and interface and isinstance(level, int):
-            contracts.append({"interface": interface, "level": level})
+            contracts.append(f"{interface}@{level}")
         else:
             warn(f"{path}: states no interface and level, skipped")
+    return contracts
+
+
+def manifest_contracts(value, label: str) -> list:
+    """Normalize a `contracts` array an upstream manifest states itself.
+
+    The published form is one "<interface>@<level>" string per contract. An
+    upstream manifest that states `{"interface": ..., "level": ...}` objects
+    instead is rewritten into that form rather than published as it stands, so
+    one entry shape reaches every consumer whatever the source wrote. Anything
+    that names no interface or no integer level is dropped with a warning.
+    """
+    if not isinstance(value, list):
+        raise ValueError("contracts is not an array")
+    contracts = []
+    for item in value:
+        if isinstance(item, str):
+            if "@" in item and item.split("@", 1)[0]:
+                contracts.append(item)
+            else:
+                warn(f"{label}: contract '{item}' is not <interface>@<level>, skipped")
+            continue
+        if isinstance(item, dict):
+            interface = item.get("interface")
+            level = item.get("level")
+            if isinstance(interface, str) and interface and isinstance(level, int):
+                contracts.append(f"{interface}@{level}")
+            else:
+                warn(f"{label}: a contract entry states no interface and level, skipped")
+            continue
+        warn(f"{label}: a contract entry is neither a string nor an object, skipped")
     return contracts
 
 
@@ -377,12 +411,20 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
         raise SystemExit(f"error: {channel}:{source_release} manifest entry missing id or version")
 
     # A manifest may state the contracts of a package itself, and one that does is
-    # taken at its word. Until it does, they are read from the archive, because the
-    # declaration of a package lives there rather than in the release metadata. A
-    # read that fails removes the key instead of failing the sync: the rest of the
-    # entry still describes a downloadable package, and the warning stays visible.
-    contracts = package.get(CONTRACTS_KEY)
-    known = contracts is not None
+    # taken at its word, rewritten into the published string form. Until it does,
+    # they are read from the archive, because the declaration of a package lives
+    # there rather than in the release metadata. A read that fails removes the key
+    # instead of failing the sync: the rest of the entry still describes a
+    # downloadable package, and the warning stays visible.
+    stated = package.get(CONTRACTS_KEY)
+    contracts = None
+    known = stated is not None
+    if known:
+        try:
+            contracts = manifest_contracts(stated, f"{channel}:{entry['id']}@{entry['version']}")
+        except ValueError as error:
+            warn(f"{channel}:{entry['id']}@{entry['version']} contracts unusable: {error}")
+            known = False
     if not known and download_url:
         asset = assets.get(file_name) or {}
         size = asset.get("size", package.get("size"))
@@ -402,8 +444,10 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
         entry[CONTRACTS_KEY] = contracts
 
     # Preserve everything upstream sent that we did not normalize ourselves.
+    # contracts is the one key that is never passed through verbatim: its shape is
+    # this script's, so a stated value was rewritten above or dropped there.
     for key in sorted(package):
-        if key not in entry:
+        if key not in entry and key != CONTRACTS_KEY:
             entry[key] = package[key]
     return entry
 

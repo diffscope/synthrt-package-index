@@ -87,7 +87,7 @@ The only file a consumer needs in order to discover channels. It does not list p
 | `directory` | Directory name the release gives the package. Advisory: the real install target comes from the `desc.json` inside the archive. |
 | `publishedAt` | Publish time of `sourceRelease`. |
 | `sourceRelease` | Tag the entry came from, verbatim. |
-| `contracts` | Optional. The interfaces the package implements, as `{ "interface": ..., "level": ... }` objects. Empty when the package declares none, absent when its declarations could not be read. |
+| `contracts` | Optional. The interfaces the package implements, as `"<interface>@<level>"` strings, for example `"org.openvpi.otter.inference.F0@1"`. Empty when the package declares none, absent when its declarations could not be read. |
 
 Entries also carry anything else the upstream manifest entry declared, unchanged and uninterpreted. Today that is `file` (the asset file name) on both channels, `breaking` (a boolean) on wolf, and `models` (a map of inner file names to SHA-512 digests) on otter. A consumer that does not understand an extra field can ignore it. `breaking` and `models` are carried through rather than dropped so that a future consumer does not need this index to change before it can use them.
 
@@ -95,7 +95,7 @@ Entries also carry anything else the upstream manifest entry declared, unchanged
 
 `contracts` is the one field here that a release manifest does not state, and it is why an entry can answer a question the manifest cannot: whether this version is usable by a consumer that hosts a given set of interfaces. A package declares it inside its archive. `desc.json` lists the package's inference contributions, and the declaration each of those points at states the `interface` it implements and the `level` of that interface, for example `org.openvpi.otter.inference.F0` at level `1`.
 
-The declarations are small next to the model files they sit beside, so the script reads them with HTTP range requests: one read of the archive's central directory, then one per declaration. Learning the contracts of a 300 MB package moves a few tens of kilobytes, not the archive. `contracts` stays optional because that read can fail. An absent key means the index does not know what the package provides, which is different from an empty list, and the reason is recorded in the channel file's `warnings`. If an upstream manifest ever states `contracts` itself, that value is taken as it stands and the archive is not read.
+The declarations are small next to the model files they sit beside, so the script reads them with HTTP range requests: one read of the archive's central directory, then one per declaration. Learning the contracts of a 300 MB package moves a few tens of kilobytes, not the archive. Each contract is written `<interface>@<level>`, the form a consumer names one in when it states which contracts it hosts, so reading the array needs no nested shape decoded. `contracts` stays optional because that read can fail. An absent key means the index does not know what the package provides, which is different from an empty list, and the reason is recorded in the channel file's `warnings`. If an upstream manifest ever states `contracts` itself, that value is taken as it stands, rewritten into the same string form, and the archive is not read.
 
 Only inference contributions become contracts. A package that contributes something other than an inference states that elsewhere, not here.
 

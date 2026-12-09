@@ -37,10 +37,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-g2p-multi-1.0.0.0.zip"
@@ -58,10 +55,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-g2p-pinyin-1.0.0.0.zip"
@@ -79,10 +73,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-cmn-1.0.0.0.zip"
@@ -100,10 +91,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-deu-1.0.0.0.zip"
@@ -121,14 +109,8 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        },
-        {
-          "interface": "org.openvpi.wolf.inference.S2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1",
+        "org.openvpi.wolf.inference.S2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-eng-1.0.0.0.zip"
@@ -146,10 +128,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-fil-1.0.0.0.zip"
@@ -167,10 +146,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-fra-1.0.0.0.zip"
@@ -188,14 +164,8 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        },
-        {
-          "interface": "org.openvpi.wolf.inference.S2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1",
+        "org.openvpi.wolf.inference.S2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-ita-1.0.0.0.zip"
@@ -213,10 +183,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-jpn-1.0.0.0.zip"
@@ -234,14 +201,8 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        },
-        {
-          "interface": "org.openvpi.wolf.inference.S2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1",
+        "org.openvpi.wolf.inference.S2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-kor-1.0.0.0.zip"
@@ -259,14 +220,8 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        },
-        {
-          "interface": "org.openvpi.wolf.inference.S2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1",
+        "org.openvpi.wolf.inference.S2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-por-1.0.0.0.zip"
@@ -284,10 +239,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-rus-1.0.0.0.zip"
@@ -305,10 +257,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-spa-1.0.0.0.zip"
@@ -326,10 +275,7 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-yue-1.0.0.0.zip"
@@ -347,14 +293,8 @@
       "publishedAt": "2026-10-23T08:26:36Z",
       "sourceRelease": "lang-v1.0.0.0",
       "contracts": [
-        {
-          "interface": "org.openvpi.wolf.inference.G2P",
-          "level": 1
-        },
-        {
-          "interface": "org.openvpi.wolf.inference.S2P",
-          "level": 1
-        }
+        "org.openvpi.wolf.inference.G2P@1",
+        "org.openvpi.wolf.inference.S2P@1"
       ],
       "breaking": false,
       "file": "wolf-lang-zxx-1.0.0.0.zip"

@@ -37,10 +37,7 @@
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
       "contracts": [
-        {
-          "interface": "org.openvpi.otter.inference.Note",
-          "level": 1
-        }
+        "org.openvpi.otter.inference.Note@1"
       ],
       "file": "otter-game-0.1.0.0.zip",
       "models": {
@@ -64,10 +61,7 @@
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
       "contracts": [
-        {
-          "interface": "org.openvpi.otter.inference.Align",
-          "level": 1
-        }
+        "org.openvpi.otter.inference.Align@1"
       ],
       "file": "otter-hfa-0.1.0.0.zip",
       "models": {
@@ -92,10 +86,7 @@
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
       "contracts": [
-        {
-          "interface": "org.openvpi.otter.inference.Key",
-          "level": 1
-        }
+        "org.openvpi.otter.inference.Key@1"
       ],
       "file": "otter-key-0.1.0.0.zip",
       "models": {
@@ -115,10 +106,7 @@
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
       "contracts": [
-        {
-          "interface": "org.openvpi.otter.inference.F0",
-          "level": 1
-        }
+        "org.openvpi.otter.inference.F0@1"
       ],
       "file": "otter-rmvpe-0.1.0.0.zip",
       "models": {
@@ -138,10 +126,7 @@
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
       "contracts": [
-        {
-          "interface": "org.openvpi.otter.inference.Tempo",
-          "level": 1
-        }
+        "org.openvpi.otter.inference.Tempo@1"
       ],
       "file": "otter-tempo-0.1.0.0.zip",
       "models": {
@@ -161,10 +146,7 @@
       "publishedAt": "2026-12-07T21:30:38Z",
       "sourceRelease": "models-v0.1",
       "contracts": [
-        {
-          "interface": "org.openvpi.otter.inference.Align",
-          "level": 1
-        }
+        "org.openvpi.otter.inference.Align@1"
       ],
       "file": "otter-tifa-0.1.0.0.zip",
       "models": {
