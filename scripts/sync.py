@@ -16,9 +16,11 @@ published as one `"<interface>@<level>"` string in the optional `contracts` arra
 of an entry, because a consumer that knows which interfaces it hosts can rule a
 package out before downloading it. The same descriptor states a one-line
 `description` of the package, which becomes the optional `description` field of
-the entry. The descriptor and the declarations are read from the archive with
-HTTP range requests, so learning both costs a few tens of kilobytes per package
-instead of the size of the archive.
+the entry, and lists the other packages this one requires, which become the
+optional `dependencies` array of the entry, because a consumer can check them
+before installing. The descriptor and the declarations are read from the archive
+with HTTP range requests, so learning all three costs a few tens of kilobytes per
+package instead of the size of the archive.
 
 Determinism: no wall-clock value is ever written. Every timestamp in the output
 is copied from upstream release metadata, and every collection is sorted before
@@ -84,6 +86,7 @@ ENTRY_FIELD_ORDER = [
     "sourceRelease",
     "description",
     "contracts",
+    "dependencies",
 ]
 
 # Upstream fields that are carried through unchanged rather than reinterpreted.
@@ -100,6 +103,13 @@ CONTRACTS_KEY = "contracts"
 # be read both carry no key, so a consumer renders an empty line either way
 # instead of being told the package has no purpose.
 DESCRIPTION_KEY = "description"
+
+# Entry key that lists what the package requires, as `{"id": ..., "version": ...}`
+# objects. Optional, and carried only when the package states at least one
+# requirement: a package that states none and one whose descriptor could not be
+# read both carry no key, because a consumer preflighting an install has nothing
+# to check either way.
+DEPENDENCIES_KEY = "dependencies"
 
 # A zip reader only needs two small regions of an archive: the end of central
 # directory record near its end, and the members that record points at. Both are
@@ -346,14 +356,15 @@ def read_members(url: str, size: int, members: list) -> dict:
 def archive_declarations(url: str, size: int, directory: str) -> dict:
     """Read what a package states about itself inside its archive.
 
-    desc.json names the description of the package and lists its inference
-    declarations, and each of those states the interface it implements and the
-    level of that interface. One read of the descriptor answers both questions:
-    the description as the package wrote it, and every declaration joined as
-    `"<interface>@<level>"`, the form a consumer names a contract with when it
-    says which ones it hosts. Contracts keep the order the package declares them
-    in. The keys are always present in the result, and either value is None or
-    empty when the package states none of it.
+    desc.json names the description of the package, lists its inference
+    declarations, and lists the packages it requires. Each declaration states the
+    interface it implements and the level of that interface. One read of the
+    descriptor answers all three questions: the description as the package wrote
+    it, every declaration joined as `"<interface>@<level>"`, the form a consumer
+    names a contract with when it says which ones it hosts, and the requirements
+    as id and version pairs. Contracts and dependencies keep the order the package
+    declares them in. The keys are always present in the result, and each value is
+    None or empty when the package states none of it.
     """
     root = directory.strip("/")
     members = {member["name"]: member for member in archive_members(url, size)}
@@ -361,6 +372,12 @@ def archive_declarations(url: str, size: int, directory: str) -> dict:
     if descriptor_name not in members:
         raise RuntimeError(f"archive carries no {descriptor_name}")
     descriptor = json.loads(read_members(url, size, [members[descriptor_name]])[descriptor_name])
+
+    try:
+        dependencies = normalize_dependencies(descriptor.get(DEPENDENCIES_KEY), descriptor_name)
+    except ValueError as error:
+        warn(f"{descriptor_name}: {error}, dropped")
+        dependencies = []
 
     description = descriptor.get(DESCRIPTION_KEY)
     if isinstance(description, str):
@@ -390,7 +407,40 @@ def archive_declarations(url: str, size: int, directory: str) -> dict:
             contracts.append(f"{interface}@{level}")
         else:
             warn(f"{path}: states no interface and level, skipped")
-    return {CONTRACTS_KEY: contracts, DESCRIPTION_KEY: description}
+    return {CONTRACTS_KEY: contracts, DESCRIPTION_KEY: description, DEPENDENCIES_KEY: dependencies}
+
+
+def normalize_dependencies(value, label: str) -> list:
+    """Normalize a `dependencies` array into `{"id": ..., "version": ...}` objects.
+
+    A package states its requirements in desc.json in exactly the published shape,
+    so normalizing mainly drops what a consumer cannot resolve: an entry that is
+    not an object, and one that states no id or no version. Both fields are
+    published as strings, because a consumer compares a required version to the
+    version strings of the entries it already holds. The order the package declares
+    is kept, and an absent array means the package requires nothing.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("dependencies is not an array")
+    dependencies = []
+    for item in value:
+        if not isinstance(item, dict):
+            warn(f"{label}: a dependency entry is not an object, skipped")
+            continue
+        dependency_id = item.get("id")
+        version = item.get("version")
+        if (
+            isinstance(dependency_id, str)
+            and dependency_id.strip()
+            and isinstance(version, str)
+            and version.strip()
+        ):
+            dependencies.append({"id": dependency_id.strip(), "version": version.strip()})
+        else:
+            warn(f"{label}: a dependency entry states no id and version, skipped")
+    return dependencies
 
 
 def manifest_contracts(value, label: str) -> list:
@@ -455,12 +505,13 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
     if entry["id"] is None or entry["version"] is None:
         raise SystemExit(f"error: {channel}:{source_release} manifest entry missing id or version")
 
-    # A manifest may state the contracts or the description of a package itself,
-    # and one that does is taken at its word, rewritten into the published form.
-    # Until it does, they are read from the archive, because the declaration of a
-    # package lives there rather than in the release metadata. A read that fails
-    # removes those keys instead of failing the sync: the rest of the entry still
-    # describes a downloadable package, and the warning stays visible.
+    # A manifest may state the contracts, the description or the dependencies of a
+    # package itself, and one that does is taken at its word, rewritten into the
+    # published form. Until it does, they are read from the archive, because the
+    # declaration of a package lives there rather than in the release metadata. A
+    # read that fails removes those keys instead of failing the sync: the rest of
+    # the entry still describes a downloadable package, and the warning stays
+    # visible.
     label = f"{channel}:{entry['id']}@{entry['version']}"
     stated = package.get(CONTRACTS_KEY)
     contracts = None
@@ -472,6 +523,16 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
             warn(f"{label} contracts unusable: {error}")
             contracts_known = False
 
+    stated_dependencies = package.get(DEPENDENCIES_KEY)
+    dependencies = None
+    dependencies_known = stated_dependencies is not None
+    if dependencies_known:
+        try:
+            dependencies = normalize_dependencies(stated_dependencies, label)
+        except ValueError as error:
+            warn(f"{label} dependencies unusable: {error}")
+            dependencies_known = False
+
     description = package.get(DESCRIPTION_KEY)
     if isinstance(description, str):
         description = description.strip() or None
@@ -479,7 +540,7 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
         warn(f"{label} description is not a string, dropped")
         description = None
 
-    if (not contracts_known or description is None) and download_url:
+    if (not contracts_known or description is None or not dependencies_known) and download_url:
         asset = assets.get(file_name) or {}
         size = asset.get("size", package.get("size"))
         directory = package.get("directory")
@@ -494,6 +555,9 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
                 if not contracts_known:
                     contracts = found[CONTRACTS_KEY]
                     contracts_known = True
+                if not dependencies_known:
+                    dependencies = found[DEPENDENCIES_KEY]
+                    dependencies_known = True
         else:
             warn(
                 f"{label} package descriptor unavailable: "
@@ -504,12 +568,18 @@ def build_entry(package: dict, channel: str, release: dict, assets: dict) -> dic
         entry[DESCRIPTION_KEY] = description
     if contracts_known:
         entry[CONTRACTS_KEY] = contracts
+    # A package that requires nothing and one whose requirements could not be read
+    # both carry no key, so a consumer sees nothing to check rather than an empty
+    # list it could mistake for a satisfied requirement.
+    if dependencies:
+        entry[DEPENDENCIES_KEY] = dependencies
 
     # Preserve everything upstream sent that we did not normalize ourselves.
-    # contracts and description are never passed through verbatim: their shape is
-    # this script's, so a stated value was rewritten above or dropped there.
+    # contracts, description and dependencies are never passed through verbatim:
+    # their shape is this script's, so a stated value was rewritten above or
+    # dropped there.
     for key in sorted(package):
-        if key not in entry and key != CONTRACTS_KEY and key != DESCRIPTION_KEY:
+        if key not in entry and key not in (CONTRACTS_KEY, DESCRIPTION_KEY, DEPENDENCIES_KEY):
             entry[key] = package[key]
     return entry
 

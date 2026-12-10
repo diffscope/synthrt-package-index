@@ -78,6 +78,12 @@
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-pinyin",
+          "version": "1.0.0.0"
+        }
+      ],
       "breaking": false,
       "file": "wolf-lang-cmn-1.0.0.0.zip"
     },
@@ -96,6 +102,12 @@
       "description": "German G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
+      ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
       ],
       "breaking": false,
       "file": "wolf-lang-deu-1.0.0.0.zip"
@@ -117,6 +129,12 @@
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
       ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
+      ],
       "breaking": false,
       "file": "wolf-lang-eng-1.0.0.0.zip"
     },
@@ -135,6 +153,12 @@
       "description": "Filipino G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
+      ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
       ],
       "breaking": false,
       "file": "wolf-lang-fil-1.0.0.0.zip"
@@ -155,6 +179,12 @@
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
+      ],
       "breaking": false,
       "file": "wolf-lang-fra-1.0.0.0.zip"
     },
@@ -174,6 +204,12 @@
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
+      ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
       ],
       "breaking": false,
       "file": "wolf-lang-ita-1.0.0.0.zip"
@@ -214,6 +250,12 @@
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
       ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
+      ],
       "breaking": false,
       "file": "wolf-lang-kor-1.0.0.0.zip"
     },
@@ -234,6 +276,12 @@
         "org.openvpi.wolf.inference.G2P@1",
         "org.openvpi.wolf.inference.S2P@1"
       ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
+      ],
       "breaking": false,
       "file": "wolf-lang-por-1.0.0.0.zip"
     },
@@ -252,6 +300,12 @@
       "description": "Russian G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
+      ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
       ],
       "breaking": false,
       "file": "wolf-lang-rus-1.0.0.0.zip"
@@ -272,6 +326,12 @@
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
       ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-multi",
+          "version": "1.0.0.0"
+        }
+      ],
       "breaking": false,
       "file": "wolf-lang-spa-1.0.0.0.zip"
     },
@@ -290,6 +350,12 @@
       "description": "Cantonese G2P resources.",
       "contracts": [
         "org.openvpi.wolf.inference.G2P@1"
+      ],
+      "dependencies": [
+        {
+          "id": "wolf/g2p-pinyin",
+          "version": "1.0.0.0"
+        }
       ],
       "breaking": false,
       "file": "wolf-lang-yue-1.0.0.0.zip"

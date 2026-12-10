@@ -89,8 +89,9 @@ The only file a consumer needs in order to discover channels. It does not list p
 | `sourceRelease` | Tag the entry came from, verbatim. |
 | `description` | Optional. The one line of text the package states for itself in its `desc.json`, for example `"Mandarin G2P resources."`. Absent when the package states none or its descriptor could not be read. |
 | `contracts` | Optional. The interfaces the package implements, as `"<interface>@<level>"` strings, for example `"org.openvpi.otter.inference.F0@1"`. Empty when the package declares none, absent when its declarations could not be read. |
+| `dependencies` | Optional. The packages this version requires, as `{"id": ..., "version": ...}` objects, for example `{"id": "wolf/g2p-pinyin", "version": "1.0.0.0"}`. Absent when the package requires none or its descriptor could not be read. |
 
-Entries also carry anything else the upstream manifest entry declared, unchanged and uninterpreted. Today that is `file` (the asset file name) on both channels, `breaking` (a boolean) on wolf, and `models` (a map of inner file names to SHA-512 digests) on otter. A consumer that does not understand an extra field can ignore it. `breaking` and `models` are carried through rather than dropped so that a future consumer does not need this index to change before it can use them.
+Entries also carry anything else the upstream manifest entry declared, unchanged and uninterpreted. Today that is `file` (the asset file name) on both channels, `breaking` (a boolean) on wolf, and `models` (a map of inner file names to SHA-512 digests) on otter. `description`, `contracts` and `dependencies` are never among those extras: their shape is the index's own, so a manifest that stated one was rewritten or dropped by the script rather than passed through. A consumer that does not understand an extra field can ignore it. `breaking` and `models` are carried through rather than dropped so that a future consumer does not need this index to change before it can use them.
 
 ### `description`
 
@@ -107,6 +108,14 @@ Nothing guarantees that the text names the package rather than the project it be
 The declarations are small next to the model files they sit beside, so the script reads them with HTTP range requests: one read of the archive's central directory, then one per declaration. Learning the contracts of a 300 MB package moves a few tens of kilobytes, not the archive. Each contract is written `<interface>@<level>`, the form a consumer names one in when it states which contracts it hosts, so reading the array needs no nested shape decoded. `contracts` stays optional because that read can fail. An absent key means the index does not know what the package provides, which is different from an empty list, and the script prints the reason as a warning when it builds the file. If an upstream manifest ever states `contracts` itself, that value is taken as it stands, rewritten into the same string form, and the archive is not read.
 
 Only inference contributions become contracts. A package that contributes something other than an inference states that elsewhere, not here.
+
+### `dependencies`
+
+`dependencies` is the field that lets a consumer check what a version needs before downloading it. A package states the other packages it requires in the `dependencies` array of its `desc.json`, as objects naming a package `id` and the `version` it is required at, for example `wolf/g2p-pinyin` at `1.0.0.0`. Each requirement is published with that shape and in the order the package declares it.
+
+The array comes from the same descriptor that answers `contracts` and `description`, in the same range request, so it adds no traffic of its own. Both fields are published as strings, because a consumer compares a required version against the version strings of the entries it already holds. A requirement that names no id or no version is dropped with a warning.
+
+The key is absent when the package states no requirement and when its descriptor could not be read, rather than being published as an empty array, because a consumer has nothing to check in either case. A failed read prints a warning when the file is built, like any other gap. If an upstream manifest ever states `dependencies` itself, that value is taken as it stands, rewritten into the same object form, and the archive is not read.
 
 ## Manual sync
 
@@ -149,7 +158,7 @@ The `warnings` array in each channel file is the authoritative list, and `index.
 
 Both channels currently report zero warnings: every non-draft release carries a `manifest.json`, and no package version appears twice.
 
-The upstream release manifests state neither contracts nor descriptions, so every sync reads both out of the archives. That is the only place the information exists today, and it is why `contracts` and `description` are optional. A channel repository that stated them in its release manifest would let this script skip those reads and make the keys unconditional, but that is a change upstream rather than here.
+The upstream release manifests state neither contracts, descriptions nor dependencies, so every sync reads all three out of the archives. That is the only place the information exists today, and it is why `contracts`, `description` and `dependencies` are optional. A channel repository that stated them in its release manifest would let this script skip those reads and make the keys unconditional, but that is a change upstream rather than here.
 
 Every otter package currently states the same `description`. Those package declarations state none of their own, so otter's packaging script fills in the tagline of the project, and the summary of an otter row therefore names the runtime rather than the analyzer. Descriptions are per package as soon as the declarations carry their own text.
 
@@ -167,15 +176,16 @@ GET https://raw.githubusercontent.com/diffscope/synthrt-package-index/dev/index.
 GET <channels[i].url>            -> wolf.json / otter.json
 ```
 
-Then, per package id, choose an entry from `packages[]` and download `downloadUrl`, rejecting the result unless its SHA-512 and size match `sha512` and `size`. Filter by `compatVersion` first when the consumer has a required version, because the newest version of an id is not necessarily compatible. Filter by `contracts` when the reason for installing is that the package implements a particular interface: a version that does not declare the interface cannot be made usable by installing it, so it is worth rejecting before the download rather than after it.
+Then, per package id, choose an entry from `packages[]` and download `downloadUrl`, rejecting the result unless its SHA-512 and size match `sha512` and `size`. Filter by `compatVersion` first when the consumer has a required version, because the newest version of an id is not necessarily compatible. Filter by `contracts` when the reason for installing is that the package implements a particular interface: a version that does not declare the interface cannot be made usable by installing it, so it is worth rejecting before the download rather than after it. Read `dependencies` when the consumer wants to confirm that what a version needs is installed or obtainable, so a missing requirement is found before the download instead of after it.
 
-Five details are easy to get wrong:
+Six details are easy to get wrong:
 
 - `downloadUrl` is already absolute. Do not resolve it, or `file`, against the URL the channel file was fetched from.
 - An id may appear more than once with different versions, so do not assume one entry per id. The array is sorted by id and, within an id, newest version first, so it is not ordered by version across the whole array.
 - `ref` in `index.json` names the branch these files are currently published on. Treat the raw URLs as the entry point rather than hard-coding `dev`, because this index is still under development and the published branch will change to `main` when it stabilizes.
 - An absent `contracts` key means the index does not know what the package provides, which is not the same as the package providing nothing. A consumer that needs a given interface should read a missing key as "cannot confirm", never as "provides nothing".
 - `description` is a line of text for a row, not a name and not an identity. Two entries may carry the same text, and the key may be absent, so a consumer falls back to `id` for the header of a row and shows no summary instead of inventing one.
+- An absent `dependencies` key means the package states no requirement, or the index could not read its descriptor. The two are one case for a consumer, which has nothing to check either way. The index does not publish an empty array, so a present key always lists at least one requirement.
 
 ### A channel file is not a release manifest
 
@@ -184,4 +194,4 @@ A `<channel>.json` file is not shaped like the `manifest.json` a release publish
 - A release manifest has a top-level `bundleVersion`, because it describes exactly one bundle. A channel file aggregates many releases, so there is no single bundle version to report: it has `schemaVersion` and `latestRelease` instead, with per-release `bundleVersion` inside `releases[]`.
 - A release manifest names its archives by bare file name, expecting the reader to resolve them against the manifest URL, which works because the manifest sits next to its archives. Entries here span several release directories, so each one carries its own absolute `downloadUrl`.
 
-Both differences exist on purpose. Resolving a bare file name against the channel file's own URL would silently produce URLs under `/dev/` that 404, so a reader that expects a release manifest should fail loudly on `bundleVersion` rather than half-succeed. Adapter code should map an entry straight onto whatever local package record the consumer already has, taking `downloadUrl`, `sha512`, `size`, `version` and `compatVersion` as they are, `contracts` when it needs to know what the package implements, and `description` when it needs a line to show.
+Both differences exist on purpose. Resolving a bare file name against the channel file's own URL would silently produce URLs under `/dev/` that 404, so a reader that expects a release manifest should fail loudly on `bundleVersion` rather than half-succeed. Adapter code should map an entry straight onto whatever local package record the consumer already has, taking `downloadUrl`, `sha512`, `size`, `version` and `compatVersion` as they are, `contracts` when it needs to know what the package implements, `description` when it needs a line to show, and `dependencies` when it needs to check what a version requires before installing it.
